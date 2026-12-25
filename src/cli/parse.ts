@@ -7,8 +7,13 @@ export type Command =
   | { name: 'replay'; id: string };
 
 export function parseCommand(argv: string[]): Command {
+  // parseArgs reads "-1" as a flag. Mark a negative port so it stays positional;
+  // real arguments cannot contain NUL, so the mark cannot collide with input.
+  const args = argv.map((arg, i) =>
+    argv[i - 1] === 'http' && /^-\d/.test(arg) ? `\0${arg}` : arg,
+  );
   const { values, positionals } = parseArgs({
-    args: argv,
+    args,
     options: {
       help: { type: 'boolean', short: 'h' },
       version: { type: 'boolean', short: 'v' },
@@ -19,7 +24,7 @@ export function parseCommand(argv: string[]): Command {
   if (values.help) return { name: 'help' };
   if (values.version) return { name: 'version' };
 
-  const [command, argument, ...extra] = positionals;
+  const [command, argument, ...extra] = positionals.map((p) => p.replace('\0', ''));
   if (command === undefined) return { name: 'help' };
   if (command !== 'http' && command !== 'replay') {
     throw new Error(`Unknown command: ${command}`);

@@ -13,6 +13,7 @@ describe('valid input', () => {
     ['typical port', ['http', '3000'], { name: 'http', port: 3000 }],
     ['highest port', ['http', '65535'], { name: 'http', port: 65535 }],
     ['leading zeros are accepted: "0080" is port 80', ['http', '0080'], { name: 'http', port: 80 }],
+    ['--help wins over a negative port', ['http', '-1', '--help'], { name: 'help' }],
     ['replay with an id', ['replay', 'evt_123'], { name: 'replay', id: 'evt_123' }],
   ])('%s', (_name, argv, expected) => {
     expect(parseCommand(argv)).toEqual(expected);
@@ -26,6 +27,7 @@ describe('invalid input', () => {
     ['port 0', ['http', '0'], 'Invalid port: 0'],
     ['port 65536', ['http', '65536'], 'Invalid port: 65536'],
     ['port 99999', ['http', '99999'], 'Invalid port: 99999'],
+    ['negative port', ['http', '-1'], 'Invalid port: -1'],
     ['negative port after "--"', ['http', '--', '-1'], 'Invalid port: -1'],
     ['trailing letters', ['http', '3000abc'], 'Invalid port: 3000abc'],
     ['decimal', ['http', '30.5'], 'Invalid port: 30.5'],
@@ -42,7 +44,6 @@ describe('invalid input', () => {
 
   // These messages come from node:util, so only the stable prefix is asserted.
   test.each<[string, string[], RegExp]>([
-    ['"-1" is read as an unknown option', ['http', '-1'], /^Unknown option '-1'/],
     ['unknown flag', ['--foo'], /^Unknown option '--foo'/],
   ])('%s', (_name, argv, message) => {
     expect(() => parseCommand(argv)).toThrowError(message);
